@@ -4,6 +4,14 @@ server:
 spring:
   application:
     name: service-a
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        metadata:
+          protocol: http
+          unit: ${ROUTING_UNIT:}
+          idc: ${ROUTING_IDC:}
 
 logging:
   level:
