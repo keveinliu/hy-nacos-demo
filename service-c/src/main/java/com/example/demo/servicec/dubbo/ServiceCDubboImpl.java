@@ -1,5 +1,6 @@
 package com.example.demo.servicec.dubbo;
 
+import com.example.demo.common.ServiceHelper;
 import com.example.demo.common.api.ServiceCApi;
 import com.example.demo.common.proto.ServiceRequest;
 import com.example.demo.common.proto.ServiceResponse;
@@ -24,6 +25,7 @@ public class ServiceCDubboImpl implements ServiceCApi {
                 .setMessage("Hello from Service C, name=" + request.getName())
                 .setFromService("service-c")
                 .setTrace("C")
+                .setHostname("service-c@" + ServiceHelper.getHostname())
                 .build();
     }
 }

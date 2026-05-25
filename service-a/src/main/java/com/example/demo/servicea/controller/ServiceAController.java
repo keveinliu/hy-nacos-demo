@@ -1,5 +1,6 @@
 package com.example.demo.servicea.controller;
 
+import com.example.demo.common.ServiceHelper;
 import com.example.demo.common.api.ServiceBApi;
 import com.example.demo.common.proto.ServiceRequest;
 import com.example.demo.common.proto.ServiceResponse;
@@ -43,6 +44,7 @@ public class ServiceAController {
                 && !serviceUnit.equals(unit)) {
             Map<String, Object> error = new HashMap<>();
             error.put("error", "Unit mismatch: request unit=[" + unit + "], service unit=[" + serviceUnit + "]");
+            error.put("hostname", ServiceHelper.getHostname());
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
         }
 
@@ -57,12 +59,21 @@ public class ServiceAController {
             result.put("message", bResponse.getMessage());
             result.put("fromService", "service-a -> " + bResponse.getFromService());
             result.put("trace", "A -> " + bResponse.getTrace());
+            result.put("hostname", "service-a@" + ServiceHelper.getHostname() + " -> " + bResponse.getHostname());
             result.put("routingUnit", unit != null ? unit : "");
             result.put("routingIdc", idc != null ? idc : "");
+            if (!bResponse.getUpstreamError().isEmpty()) {
+                result.put("upstreamError", bResponse.getUpstreamError());
+                result.put("errorType", bResponse.getErrorType());
+            }
             return ResponseEntity.ok(result);
         } catch (RpcException e) {
+            log.warn("ServiceA HTTP: Dubbo call to service-b failed", e);
             Map<String, Object> error = new HashMap<>();
             error.put("error", e.getMessage());
+            error.put("errorType", ServiceHelper.classifyRpcError(e));
+            error.put("failureDetail", ServiceHelper.getFailureDescription(e));
+            error.put("hostname", "service-a@" + ServiceHelper.getHostname() + " -> service-b[DOWN]");
             HttpStatus status = e.getCode() == RpcException.FORBIDDEN_EXCEPTION
                     ? HttpStatus.FORBIDDEN : HttpStatus.BAD_GATEWAY;
             return ResponseEntity.status(status).body(error);
@@ -73,6 +84,7 @@ public class ServiceAController {
     public ResponseEntity<Map<String, String>> info() {
         Map<String, String> info = new HashMap<>();
         info.put("service", "service-a");
+        info.put("hostname", ServiceHelper.getHostname());
         info.put("unit", System.getenv().getOrDefault("ROUTING_UNIT", ""));
         info.put("idc", System.getenv().getOrDefault("ROUTING_IDC", ""));
         return ResponseEntity.ok(info);

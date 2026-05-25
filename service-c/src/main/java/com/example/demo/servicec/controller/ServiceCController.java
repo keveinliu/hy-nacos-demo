@@ -1,5 +1,6 @@
 package com.example.demo.servicec.controller;
 
+import com.example.demo.common.ServiceHelper;
 import com.example.demo.common.routing.RoutingConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,6 +35,7 @@ public class ServiceCController {
                 && !serviceUnit.equals(unit)) {
             Map<String, String> error = new HashMap<>();
             error.put("error", "Unit mismatch");
+            error.put("hostname", "service-c@" + ServiceHelper.getHostname());
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
         }
 
@@ -41,6 +43,7 @@ public class ServiceCController {
         result.put("message", "Hello from Service C, name=" + name);
         result.put("fromService", "service-c");
         result.put("trace", "C");
+        result.put("hostname", "service-c@" + ServiceHelper.getHostname());
         return ResponseEntity.ok(result);
     }
 
@@ -48,6 +51,7 @@ public class ServiceCController {
     public ResponseEntity<Map<String, String>> info() {
         Map<String, String> info = new HashMap<>();
         info.put("service", "service-c");
+        info.put("hostname", ServiceHelper.getHostname());
         info.put("unit", System.getenv().getOrDefault("ROUTING_UNIT", ""));
         info.put("idc", System.getenv().getOrDefault("ROUTING_IDC", ""));
         return ResponseEntity.ok(info);

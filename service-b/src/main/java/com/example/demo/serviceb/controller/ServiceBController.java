@@ -1,5 +1,6 @@
 package com.example.demo.serviceb.controller;
 
+import com.example.demo.common.ServiceHelper;
 import com.example.demo.common.api.ServiceCApi;
 import com.example.demo.common.proto.ServiceRequest;
 import com.example.demo.common.proto.ServiceResponse;
@@ -43,6 +44,7 @@ public class ServiceBController {
                 && !serviceUnit.equals(unit)) {
             Map<String, String> error = new HashMap<>();
             error.put("error", "Unit mismatch");
+            error.put("hostname", ServiceHelper.getHostname());
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
         }
 
@@ -56,10 +58,21 @@ public class ServiceBController {
             result.put("message", "[B received] -> " + cResponse.getMessage());
             result.put("fromService", "service-b");
             result.put("trace", "B -> " + cResponse.getTrace());
+            result.put("hostname", "service-b@" + ServiceHelper.getHostname() + " -> " + cResponse.getHostname());
+            result.put("routingUnit", unit != null ? unit : "");
+            result.put("routingIdc", idc != null ? idc : "");
+            if (!cResponse.getUpstreamError().isEmpty()) {
+                result.put("upstreamError", cResponse.getUpstreamError());
+                result.put("errorType", cResponse.getErrorType());
+            }
             return ResponseEntity.ok(result);
         } catch (RpcException e) {
+            log.warn("ServiceB HTTP: Dubbo call to service-c failed", e);
             Map<String, String> error = new HashMap<>();
             error.put("error", e.getMessage());
+            error.put("errorType", ServiceHelper.classifyRpcError(e));
+            error.put("failureDetail", ServiceHelper.getFailureDescription(e));
+            error.put("hostname", "service-b@" + ServiceHelper.getHostname() + " -> service-c[DOWN]");
             HttpStatus status = e.getCode() == RpcException.FORBIDDEN_EXCEPTION
                     ? HttpStatus.FORBIDDEN : HttpStatus.BAD_GATEWAY;
             return ResponseEntity.status(status).body(error);
@@ -70,6 +83,7 @@ public class ServiceBController {
     public ResponseEntity<Map<String, String>> info() {
         Map<String, String> info = new HashMap<>();
         info.put("service", "service-b");
+        info.put("hostname", ServiceHelper.getHostname());
         info.put("unit", System.getenv().getOrDefault("ROUTING_UNIT", ""));
         info.put("idc", System.getenv().getOrDefault("ROUTING_IDC", ""));
         return ResponseEntity.ok(info);

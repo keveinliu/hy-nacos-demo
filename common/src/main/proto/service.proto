@@ -12,6 +12,9 @@ message ServiceResponse {
   string message = 1;
   string from_service = 2;
   string trace = 3;
+  string hostname = 4;
+  string upstream_error = 5;
+  string error_type = 6;
 }
 
 service ServiceAApi {
