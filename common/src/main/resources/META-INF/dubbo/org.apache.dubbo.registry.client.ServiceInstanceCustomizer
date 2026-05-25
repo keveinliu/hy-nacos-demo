@@ -1,1 +1,2 @@
 com.example.demo.common.metadata.EnvMetadataCustomizer
+grpcToTri=com.example.demo.common.metadata.GrpcToTriEndpointCustomizer
