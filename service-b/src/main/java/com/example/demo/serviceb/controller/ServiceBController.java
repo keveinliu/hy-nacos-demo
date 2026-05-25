@@ -43,7 +43,7 @@ public class ServiceBController {
         if (unit != null && !unit.isEmpty() && serviceUnit != null && !serviceUnit.isEmpty()
                 && !serviceUnit.equals(unit)) {
             Map<String, String> error = new HashMap<>();
-            error.put("error", "Unit mismatch");
+            error.put("error", "Unit mismatch: request unit=[" + unit + "], service unit=[" + serviceUnit + "]");
             error.put("hostname", ServiceHelper.getHostname());
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
         }
