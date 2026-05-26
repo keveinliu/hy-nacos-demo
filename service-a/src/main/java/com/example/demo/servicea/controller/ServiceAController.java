@@ -51,6 +51,9 @@ public class ServiceAController {
         java.util.Enumeration<String> headerNames = request.getHeaderNames();
         while (headerNames.hasMoreElements()) {
             String headerName = headerNames.nextElement();
+            if (!headerName.toLowerCase().startsWith("x-")) {
+                continue;
+            }
             String headerValue = request.getHeader(headerName);
             if (headerValue != null) {
                 RpcContext.getContext().setAttachment(headerName, headerValue);
