@@ -48,8 +48,14 @@ public class ServiceBController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
         }
 
-        RpcContext.getContext().setAttachment(RoutingConstants.UNIT_KEY, unit);
-        RpcContext.getContext().setAttachment(RoutingConstants.IDC_KEY, idc);
+        java.util.Enumeration<String> headerNames = request.getHeaderNames();
+        while (headerNames.hasMoreElements()) {
+            String headerName = headerNames.nextElement();
+            String headerValue = request.getHeader(headerName);
+            if (headerValue != null) {
+                RpcContext.getContext().setAttachment(headerName, headerValue);
+            }
+        }
 
         try {
             ServiceRequest req = ServiceRequest.newBuilder().setName(name).build();
