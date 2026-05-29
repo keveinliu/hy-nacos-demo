@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: service-d
+  namespace: demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: service-d
+  template:
+    metadata:
+      labels:
+        app: service-d
+    spec:
+      containers:
+      - name: service-d
+        image: nacos-service:0.1
+        args: ["service-d.jar"]
+        env:
+        - name: ROUTING_UNIT
+          value: "unit-1"
+        - name: ROUTING_IDC
+          value: "idc-1"
+        - name: NACOS_ADDR
+          value: "nacos:8848"
+        - name: HTTP_PORT
+          value: "8084"
+        - name: DUBBO_PORT
+          value: "20884"
+        ports:
+        - containerPort: 8084
+          name: http
+        - containerPort: 20884
+          name: dubbo
+        readinessProbe:
+          httpGet:
+            path: /actuator/health
+            port: 8084
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /actuator/health
+            port: 8084
+          initialDelaySeconds: 60
+          periodSeconds: 15

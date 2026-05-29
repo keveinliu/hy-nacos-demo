@@ -49,6 +49,32 @@ services:
     networks:
       - demo-net
 
+  service-d:
+    image: nacos-service:0.1
+    command: service-d.jar
+    container_name: service-d
+    environment:
+      - ROUTING_UNIT=${ROUTING_UNIT:-unit-1}
+      - ROUTING_IDC=${ROUTING_IDC:-idc-1}
+      - NACOS_ADDR=nacos:8848
+      - HTTP_PORT=8084
+      - DUBBO_PORT=20884
+    ports:
+      - "8084:8084"
+      - "20884:20884"
+    depends_on:
+      nacos:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8084/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    restart: unless-stopped
+    networks:
+      - demo-net
+
   service-b:
     image: nacos-service:0.1
     command: service-b.jar

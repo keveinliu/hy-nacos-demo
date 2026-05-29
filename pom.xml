@@ -25,6 +25,7 @@
     <module>service-a</module>
     <module>service-b</module>
     <module>service-c</module>
+    <module>service-d</module>
   </modules>
 
   <properties>

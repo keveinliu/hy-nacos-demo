@@ -1,0 +1,41 @@
+server:
+  port: ${HTTP_PORT:8084}
+
+spring:
+  application:
+    name: service-d
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        metadata:
+          protocol: http
+          unit: ${ROUTING_UNIT:}
+          idc: ${ROUTING_IDC:}
+
+logging:
+  level:
+    org.apache.dubbo: ${LOG_LEVEL:INFO}
+    com.example.demo: ${LOG_LEVEL:INFO}
+    org.apache.dubbo.rpc.protocol.tri: ${LOG_LEVEL:INFO}
+    org.apache.dubbo.registry: DEBUG
+    com.alibaba.nacos: DEBUG
+    io.grpc: ${LOG_LEVEL:INFO}
+
+dubbo:
+  application:
+    name: service-d
+    metadataServicePort: ${DUBBO_PORT:20884}
+    metadataType: remote
+    service-discovery:
+      migration: FORCE_APPLICATION
+  protocol:
+    name: tri
+    port: ${DUBBO_PORT:20884}
+  registry:
+    address: nacos://${NACOS_ADDR:127.0.0.1:8848}
+    register-mode: instance
+  metadata-report:
+    address: nacos://${NACOS_ADDR:127.0.0.1:8848}
+  scan:
+    base-packages: com.example.demo.serviced.dubbo

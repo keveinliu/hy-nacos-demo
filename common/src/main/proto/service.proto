@@ -28,3 +28,7 @@ service ServiceBApi {
 service ServiceCApi {
   rpc process(ServiceRequest) returns (ServiceResponse);
 }
+
+service ServiceDApi {
+  rpc process(ServiceRequest) returns (ServiceResponse);
+}

@@ -23,6 +23,7 @@ WORKDIR /app
 COPY service-a/target/service-a-1.0-SNAPSHOT.jar service-a.jar
 COPY service-b/target/service-b-1.0-SNAPSHOT.jar service-b.jar
 COPY service-c/target/service-c-1.0-SNAPSHOT.jar service-c.jar
+COPY service-d/target/service-d-1.0-SNAPSHOT.jar service-d.jar
 
 USER appuser
 
