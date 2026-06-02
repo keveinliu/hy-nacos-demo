@@ -1,0 +1,20 @@
+apiVersion: extension.gateway.flomesh.io/v1alpha1
+kind: FilterConfig
+metadata:
+  name: fsm-jwt-auth-config
+  namespace: default
+spec:
+  config: |
+    tokenHeader: authorization
+    tokenScheme: Bearer
+    clockSkewSeconds: "0"
+    denyStatusCode: "401"
+    denyBody: Unauthorized
+    forwardClaims: ""
+    forwardClaimPrefix: X-Auth-
+    issuer: ""
+    audience: ""
+    requireExp: "true"
+    # jwksUri: ""
+    # secret: ""
+    # failOpen: "false"
