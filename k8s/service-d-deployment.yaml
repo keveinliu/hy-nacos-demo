@@ -22,6 +22,8 @@ spec:
           value: "unit-1"
         - name: ROUTING_IDC
           value: "idc-1"
+        - name: ROUTING_SKIP_VALIDATION
+          value: "true"
         - name: NACOS_ADDR
           value: "nacos:8848"
         - name: HTTP_PORT

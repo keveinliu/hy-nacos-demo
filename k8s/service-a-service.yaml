@@ -13,3 +13,7 @@ spec:
   - name: dubbo
     port: 20881
     targetPort: 20881
+  - name: grpc
+    port: 9091
+    targetPort: 9091
+    appProtocol: "h2c"
