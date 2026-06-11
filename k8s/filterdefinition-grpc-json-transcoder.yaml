@@ -1,0 +1,155 @@
+apiVersion: extension.gateway.flomesh.io/v1alpha1
+kind: FilterDefinition
+metadata:
+  name: grpc-json-transcoder
+spec:
+  scope: Route
+  protocol: http
+  type: GrpcJsonTranscoder
+  script: |
+    export default function (config, resources) {
+      console.log("[v69] grpc-json-transcoder")
+
+      var methodPath = config.methodPath || "/com.example.demo.common.api.ServiceAApi/greeting"
+      var requestSchema = config.requestSchema || [{ name: "name", field: 1, type: "string" }]
+      var responseSchema = config.responseSchema || [{ name: "message", field: 1, type: "string" }]
+
+      function encodeVarint(v) {
+        if (v < 128) {
+          return [v]
+        }
+        return [(v & 0x7f) | 0x80, (v >>> 7) & 0x7f]
+      }
+
+      function decodeVarint(bytes, offset) {
+        var b0 = bytes[offset] || 0
+        if ((b0 & 0x80) === 0) {
+          return { value: b0, offset: offset + 1 }
+        }
+        var b1 = bytes[offset + 1] || 0
+        return { value: (b0 & 0x7f) | ((b1 & 0x7f) << 7), offset: offset + 2 }
+      }
+
+      function protoEncode(json, schema) {
+        var message = new protobuf.Message
+        if (json && schema) {
+          for (var i = 0; i < schema.length; i++) {
+            var field = schema[i]
+            var value = json[field.name]
+            if (value !== undefined && value !== null) {
+              if (field.type === "string") {
+                message.setString(Number(field.field), String(value))
+              }
+            }
+          }
+        }
+        return protobuf.encode(message)
+      }
+
+      function protoDecode(data, schema) {
+        var result = {}
+        var message = protobuf.decode(data)
+        if (!message || !schema) {
+          return result
+        }
+
+        for (var i = 0; i < schema.length; i++) {
+          var field = schema[i]
+          if (field.type === "string") {
+            var value = message.getString(Number(field.field))
+            if (value !== null && value !== undefined) {
+              result[field.name] = String(value)
+            }
+          }
+        }
+
+        return result
+      }
+
+      function encodeGrpcFrame(data) {
+        var bytes = dataToBytes(data)
+        var n = bytes.length
+        return [0, (n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff].concat(bytes)
+      }
+
+      function bytesToData(bytes) {
+        var d = new Data
+        for (var i = 0; i < bytes.length; i++) {
+          d.push(String.fromCharCode(bytes[i]))
+        }
+        return d
+      }
+
+      function dataToBytes(data) {
+        if (!data) {
+          return []
+        }
+        return data.toArray()
+      }
+
+      var pl = pipeline($=>$
+        .replaceMessage(function (req) {
+          var head = req.head
+          var json = req.body && req.body.size > 0 ? JSON.decode(req.body) : {}
+          var proto = protoEncode(json, requestSchema)
+
+          head.path = methodPath
+          head.headers["content-type"] = "application/grpc"
+          head.headers["te"] = "trailers"
+          delete head.headers["content-length"]
+
+          return new Message(head, bytesToData(encodeGrpcFrame(proto)))
+        })
+        .pipeNext()
+        .replaceMessage(function (res) {
+          var grpcStatus
+          var json
+
+          if (!res.head) {
+            return res
+          }
+
+          grpcStatus = res.head.headers && res.head.headers["grpc-status"]
+          if (grpcStatus && grpcStatus !== "0") {
+            return new Message(
+              {
+                status: 502,
+                headers: { "content-type": "application/json" }
+              },
+              JSON.encode({
+                grpc_status: grpcStatus,
+                grpc_message: res.head.headers["grpc-message"] || "upstream grpc error"
+              })
+            )
+          }
+
+          console.log("[v69] response status:", res.head.status, "body size:", res.body && res.body.size, "has tail:", Boolean(res.tail))
+
+          if (!res.body || !res.body.size) {
+            return new Message(
+              {
+                status: res.head.status || 200,
+                headers: { "content-type": "application/json" }
+              },
+              JSON.encode({
+                empty_body: true,
+                status: res.head.status || 200,
+                content_type: res.head.headers && res.head.headers["content-type"],
+                grpc_status: grpcStatus || null,
+              })
+            )
+          }
+
+          json = protoDecode(res.body, responseSchema)
+          return new Message(
+            {
+              status: 200,
+              headers: { "content-type": "application/json" }
+            },
+            JSON.encode(json)
+          )
+        })
+      )
+
+      return pl
+    }

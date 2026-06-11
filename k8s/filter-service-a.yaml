@@ -1,0 +1,17 @@
+# Filter — links FilterDefinition + FilterConfig
+apiVersion: extension.gateway.flomesh.io/v1alpha1
+kind: Filter
+metadata:
+  name: grpc-transcode-service-a
+  namespace: derive-local
+spec:
+  type: GrpcJsonTranscoder
+  definitionRef:
+    group: extension.gateway.flomesh.io
+    name: grpc-json-transcoder
+    kind: FilterDefinition
+  configRef:
+    group: extension.gateway.flomesh.io
+    name: grpc-transcode-service-a
+    kind: FilterConfig
+

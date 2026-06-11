@@ -1,0 +1,32 @@
+# FilterConfig — transcoding configuration for service-a
+apiVersion: extension.gateway.flomesh.io/v1alpha1
+kind: FilterConfig
+metadata:
+  name: grpc-transcode-service-a
+  namespace: derive-local
+spec:
+  config: |
+    methodPath: /com.example.demo.common.api.ServiceAApi/greeting
+    requestSchema:
+      - name: name
+        field: 1
+        type: string
+    responseSchema:
+      - name: message
+        field: 1
+        type: string
+      - name: from_service
+        field: 2
+        type: string
+      - name: trace
+        field: 3
+        type: string
+      - name: hostname
+        field: 4
+        type: string
+      - name: upstream_error
+        field: 5
+        type: string
+      - name: error_type
+        field: 6
+        type: string
