@@ -20,8 +20,10 @@ hy-nacos-demo/
 │   └── Dockerfile
 ├── service-c/                # 服务C (HTTP:8083, Dubbo:20883)
 │   └── Dockerfile
+├── service-d/                # 服务D (HTTP:8084, Dubbo:20884) — 双协议(HTTP/Triple)
+│   └── Dockerfile
 ├── k8s/                      # Kubernetes 部署 manifests
-├── docker-compose.yml        # 完整服务栈（Nacos + 三个服务）
+├── docker-compose.yml        # 完整服务栈（Nacos + 四个服务）
 └── pom.xml
 ```
 
@@ -47,18 +49,22 @@ docker-compose up -d nacos
 mvn clean package -DskipTests
 ```
 
-### 3. 启动服务（分三个终端，按 C → B → A 顺序）
+### 3. 启动服务（分终端，按 D → C → B → A 顺序）
 
 ```bash
-# 终端1 - Service C（叶子服务，先启动）
+# 终端1 - Service D（叶子服务，先启动）
+ROUTING_UNIT=unit-1 ROUTING_IDC=idc-1 \
+  java -jar service-d/target/service-d-1.0-SNAPSHOT.jar
+
+# 终端2 - Service C（叶子服务，先启动）
 ROUTING_UNIT=unit-1 ROUTING_IDC=idc-1 \
   java -jar service-c/target/service-c-1.0-SNAPSHOT.jar
 
-# 终端2 - Service B
+# 终端3 - Service B
 ROUTING_UNIT=unit-1 ROUTING_IDC=idc-1 \
   java -jar service-b/target/service-b-1.0-SNAPSHOT.jar
 
-# 终端3 - Service A（入口服务，最后启动）
+# 终端4 - Service A（入口服务，最后启动）
 ROUTING_UNIT=unit-1 ROUTING_IDC=idc-1 \
   java -jar service-a/target/service-a-1.0-SNAPSHOT.jar
 ```
@@ -67,7 +73,7 @@ ROUTING_UNIT=unit-1 ROUTING_IDC=idc-1 \
 
 ## 方式二：Docker 镜像构建
 
-三个服务打包到**同一镜像** `nacos-service`，通过容器启动时传入的 args 决定运行哪个 jar。
+四个服务打包到**同一镜像** `nacos-service`，通过容器启动时传入的 args 决定运行哪个 jar。
 
 ### 一键构建脚本（推荐）
 
@@ -102,6 +108,7 @@ docker run --rm \
 service-a/target/service-a-1.0-SNAPSHOT.jar
 service-b/target/service-b-1.0-SNAPSHOT.jar
 service-c/target/service-c-1.0-SNAPSHOT.jar
+service-d/target/service-d-1.0-SNAPSHOT.jar
 ```
 
 #### 步骤2：构建统一镜像
@@ -113,6 +120,10 @@ docker build -t nacos-service:0.1 .
 #### 步骤3：启动容器（通过 args 选择服务）
 
 ```bash
+# 启动 Service D
+docker run -e ROUTING_UNIT=unit-1 -e NACOS_ADDR=<nacos-ip>:8848 \
+  -p 8084:8084 -p 20884:20884 nacos-service:0.1 service-d.jar
+
 # 启动 Service C
 docker run -e ROUTING_UNIT=unit-1 -e NACOS_ADDR=<nacos-ip>:8848 \
   -p 8083:8083 -p 20883:20883 nacos-service:0.1 service-c.jar
@@ -146,7 +157,7 @@ docker-compose up
 
 ## 测试验证
 
-### 正常调用（完整调用链 A → B → C）
+### 调用链 A → B → C（完整链路）
 
 ```bash
 curl -H "x-routing-unit: unit-1" \
@@ -204,10 +215,62 @@ grpcurl -plaintext \
 
 > **注意**：Dubbo Triple 在此模式下不将业务服务注册到标准 gRPC Server Reflection，因此 `grpcurl list` 只能看到 `grpc.health.v1.Health` 和 `grpc.reflection.v1alpha.ServerReflection`，看不到具体业务服务。必须通过 `-proto` 参数提供 proto 文件。
 
+### 调用链 A → D（双协议：Triple / HTTP）
+
+Service A 通过 `/api/greeting-d` 端点调用 Service D，通过 `protocol` 参数切换协议：
+
+```bash
+# Triple 协议（Dubbo RPC）
+curl -H "x-routing-unit: unit-1" \
+     -H "x-routing-idc: idc-1" \
+     "http://localhost:8081/api/greeting-d?name=test&protocol=tri"
+# 响应中包含 "protocol": "triple"
+
+# HTTP 协议（Spring RestTemplate，通过 Nacos 服务发现调用 service-d）
+curl -H "x-routing-unit: unit-1" \
+     -H "x-routing-idc: idc-1" \
+     "http://localhost:8081/api/greeting-d?name=test&protocol=http"
+# 响应中包含 "protocol": "http"
+```
+
+### Service D 直接调用
+
+```bash
+# HTTP 调用 Service D（直接请求 Service D 的 HTTP 端口）
+curl -H "x-routing-unit: unit-1" \
+     -H "x-routing-idc: idc-1" \
+     "http://localhost:8084/api/process?name=test"
+# 预期返回：{"message": "Hello from Service D (http), name=test", ...}
+
+# 查看 Service D 信息
+curl "http://localhost:8084/api/info"
+```
+
+#### gRPC 直接调用 Service D（Triple 协议）
+
+```bash
+grpcurl -plaintext \
+  -proto ./common/src/main/proto/service.proto \
+  -d '{"name": "test"}' \
+  -H 'x-routing-unit: unit1' \
+  -H 'x-routing-idc: idc1' \
+  <service-d-pod-ip>:9084 \
+  com.example.demo.common.api.ServiceDApi/process
+```
+
+> **调用链关系**：
+> - `GET /api/greeting` → Service A → (Triple) Service B → (Triple) Service C
+> - `GET /api/greeting-d?protocol=tri` → Service A → (Triple) Service D
+> - `GET /api/greeting-d?protocol=http` → Service A → (HTTP, Nacos 服务发现) Service D
+
 ### 查看 Nacos 注册信息（验证 unit/idc metadata）
 
 ```bash
+# 查看 service-a
 curl "http://localhost:8848/nacos/v1/ns/instance/list?serviceName=service-a"
+
+# 查看 service-d
+curl "http://localhost:8848/nacos/v1/ns/instance/list?serviceName=service-d"
 ```
 
 在返回的 JSON 中，`hosts[0].metadata` 应包含：
@@ -244,8 +307,8 @@ common/src/main/java/com/example/demo/common/metadata/EnvMetadataCustomizer.java
 | `ROUTING_UNIT` | 单元标签，用于流量拒绝匹配 | 空（不校验） |
 | `ROUTING_IDC` | 机房标签，仅透传不校验 | 空 |
 | `NACOS_ADDR` | Nacos 服务地址 | `127.0.0.1:8848` |
-| `HTTP_PORT` | HTTP 监听端口 | `8081` / `8082` / `8083` |
-| `DUBBO_PORT` | Dubbo Triple 监听端口 | `20881` / `20882` / `20883` |
+| `HTTP_PORT` | HTTP 监听端口 | `8081` / `8082` / `8083` / `8084` |
+| `DUBBO_PORT` | Dubbo Triple 监听端口 | `20881` / `20882` / `20883` / `20884` |
 
 ## 端口说明
 
@@ -254,6 +317,7 @@ common/src/main/java/com/example/demo/common/metadata/EnvMetadataCustomizer.java
 | service-a | 8081 | 20881 |
 | service-b | 8082 | 20882 |
 | service-c | 8083 | 20883 |
+| service-d | 8084 | 20884 |
 | Nacos | 8848 | 9848 |
 
 ---
