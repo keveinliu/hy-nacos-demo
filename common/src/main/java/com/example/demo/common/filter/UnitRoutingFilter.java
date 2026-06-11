@@ -17,9 +17,14 @@ public class UnitRoutingFilter implements Filter {
 
     private static final Logger log = LoggerFactory.getLogger(UnitRoutingFilter.class);
     private final String serviceUnit = System.getenv("ROUTING_UNIT");
+    private final boolean skipValidation = "true".equalsIgnoreCase(System.getenv("ROUTING_SKIP_VALIDATION"));
 
     @Override
     public Result invoke(Invoker<?> invoker, Invocation invocation) throws RpcException {
+        if (skipValidation) {
+            return invoker.invoke(invocation);
+        }
+
         String requestUnit = invocation.getAttachment(RoutingConstants.UNIT_KEY);
 
         if (requestUnit == null || requestUnit.isEmpty()) {

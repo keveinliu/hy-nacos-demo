@@ -121,7 +121,7 @@ public class ServiceAController {
         }
 
         if ("http".equalsIgnoreCase(protocol)) {
-            return callServiceDByHttp(name, unit, idc);
+            return callServiceDByHttp(name, request);
         } else {
             return callServiceDByTriple(name, request);
         }
@@ -174,17 +174,25 @@ public class ServiceAController {
     }
 
     private ResponseEntity<Map<String, Object>> callServiceDByHttp(
-            String name, String unit, String idc) {
+            String name, HttpServletRequest request) {
+
+        String unit = request.getHeader(RoutingConstants.UNIT_KEY);
+        String idc = request.getHeader(RoutingConstants.IDC_KEY);
 
         try {
             String url = "http://service-d/api/process?name=" + name;
 
             HttpHeaders headers = new HttpHeaders();
-            if (unit != null && !unit.isEmpty()) {
-                headers.set(RoutingConstants.UNIT_KEY, unit);
-            }
-            if (idc != null && !idc.isEmpty()) {
-                headers.set(RoutingConstants.IDC_KEY, idc);
+            java.util.Enumeration<String> headerNames = request.getHeaderNames();
+            while (headerNames.hasMoreElements()) {
+                String headerName = headerNames.nextElement();
+                if (!headerName.toLowerCase().startsWith("x-")) {
+                    continue;
+                }
+                String headerValue = request.getHeader(headerName);
+                if (headerValue != null) {
+                    headers.set(headerName, headerValue);
+                }
             }
             HttpEntity<Void> entity = new HttpEntity<>(headers);
 

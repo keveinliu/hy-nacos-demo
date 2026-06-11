@@ -30,15 +30,6 @@ public class ServiceDController {
         String idc = request.getHeader(RoutingConstants.IDC_KEY);
         log.info("ServiceD HTTP: name={}, unit={}, idc={}", name, unit, idc);
 
-        String serviceUnit = System.getenv("ROUTING_UNIT");
-        if (unit != null && !unit.isEmpty() && serviceUnit != null && !serviceUnit.isEmpty()
-                && !serviceUnit.equals(unit)) {
-            Map<String, Object> error = new HashMap<>();
-            error.put("error", "Unit mismatch: request unit=[" + unit + "], service unit=[" + serviceUnit + "]");
-            error.put("hostname", "service-d@" + ServiceHelper.getHostname());
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
-        }
-
         Map<String, Object> result = new HashMap<>();
         result.put("message", "Hello from Service D (http), name=" + name);
         result.put("fromService", "service-d");
