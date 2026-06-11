@@ -2,7 +2,7 @@ apiVersion: extension.gateway.flomesh.io/v1alpha1
 kind: FilterConfig
 metadata:
   name: fsm-jwt-auth-config
-  namespace: default
+  namespace: derive-local
 spec:
   config: |
     tokenHeader: authorization
