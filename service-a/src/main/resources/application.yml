@@ -18,11 +18,3 @@ spring:
           idc: ${ROUTING_IDC:}
     compatibility-verifier:
       enabled: false
-
-grpc:
-  server:
-    port: ${GRPC_PORT:9091}
-  client:
-    service-b:
-      address: discovery:///service-b
-      negotiation-type: plaintext

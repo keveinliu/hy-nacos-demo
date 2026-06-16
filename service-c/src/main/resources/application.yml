@@ -18,7 +18,3 @@ spring:
           idc: ${ROUTING_IDC:}
     compatibility-verifier:
       enabled: false
-
-grpc:
-  server:
-    port: ${GRPC_PORT:9093}

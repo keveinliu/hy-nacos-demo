@@ -32,13 +32,9 @@ spec:
           value: ""
         - name: HTTP_PORT
           value: "8081"
-        - name: GRPC_PORT
-          value: "9091"
         ports:
         - containerPort: 8081
           name: http
-        - containerPort: 9091
-          name: grpc
         readinessProbe:
           httpGet:
             path: /actuator/health

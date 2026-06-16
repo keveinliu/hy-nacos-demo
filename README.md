@@ -1,10 +1,9 @@
-# hy-nacos-demo — 微服务Demo（SpringBoot + gRPC + Nacos）
+# hy-nacos-demo — 微服务 Demo（Spring Boot + HTTP + Nacos）
 
 ## 技术栈
 
 - **JDK**: 17
-- **SpringBoot**: 2.7.18
-- **gRPC**: 1.58.0 (via grpc-spring-boot-starter 2.15.0)
+- **Spring Boot**: 2.7.18
 - **Nacos**: 2.2.3
 - **Spring Cloud Alibaba**: 2021.0.6.2
 
@@ -12,12 +11,12 @@
 
 ```
 hy-nacos-demo/
-├── common/                   # 共享 protobuf 定义、gRPC 拦截器
-├── service-a/                # 服务A (HTTP:8081, gRPC:9091)
+├── common/                   # 共享 HTTP header / B3 tracing 工具
+├── service-a/                # 服务A (HTTP:8081)
 │   └── Dockerfile
-├── service-b/                # 服务B (HTTP:8082, gRPC:9092)
+├── service-b/                # 服务B (HTTP:8082)
 │   └── Dockerfile
-├── service-c/                # 服务C (HTTP:8083, gRPC:9093)
+├── service-c/                # 服务C (HTTP:8083)
 │   └── Dockerfile
 ├── k8s/                      # Kubernetes 部署 manifests
 ├── docker-compose.yml        # 完整服务栈（Nacos + 三个服务）
@@ -119,19 +118,19 @@ docker build -t nacos-service:0.1 .
 docker run -e NACOS_ADDR=<nacos-ip>:8848 -e NACOS_USERNAME=nacos \
   -e NACOS_PASSWORD=nacos -e NACOS_NAMESPACE=<namespace-id> \
   -e ROUTING_UNIT=unit-1 -e ROUTING_IDC=idc-1 \
-  -p 8083:8083 -p 9093:9093 nacos-service:0.1 service-c.jar
+  -p 8083:8083 nacos-service:0.1 service-c.jar
 
 # 启动 Service B
 docker run -e NACOS_ADDR=<nacos-ip>:8848 -e NACOS_USERNAME=nacos \
   -e NACOS_PASSWORD=nacos -e NACOS_NAMESPACE=<namespace-id> \
   -e ROUTING_UNIT=unit-1 -e ROUTING_IDC=idc-1 \
-  -p 8082:8082 -p 9092:9092 nacos-service:0.1 service-b.jar
+  -p 8082:8082 nacos-service:0.1 service-b.jar
 
 # 启动 Service A
 docker run -e NACOS_ADDR=<nacos-ip>:8848 -e NACOS_USERNAME=nacos \
   -e NACOS_PASSWORD=nacos -e NACOS_NAMESPACE=<namespace-id> \
   -e ROUTING_UNIT=unit-1 -e ROUTING_IDC=idc-1 \
-  -p 8081:8081 -p 9091:9091 nacos-service:0.1 service-a.jar
+  -p 8081:8081 nacos-service:0.1 service-a.jar
 ```
 
 ### 一键启动完整服务栈（docker-compose）
@@ -175,6 +174,17 @@ curl -H "x-routing-unit: unit-2" \
 # x-routing-unit 和 x-routing-idc 仅透传，不做匹配校验
 ```
 
+### B3 header 透传并生成新 span
+
+```bash
+curl -H "x-b3-traceid: 463ac35c9f6413ad48485a3953bb6124" \
+     -H "x-b3-spanid: a2fb4a1d1a96d312" \
+     -H "x-b3-sampled: 1" \
+     "http://localhost:8081/api/greeting?name=test"
+# 预期：traceId 保持不变，service-a/service-b/service-c 分别返回新的 spanId，
+# 且下游 parentSpanId 等于上游 spanId。
+```
+
 ### 无 header（允许通过）
 
 ```bash
@@ -201,18 +211,16 @@ curl "http://localhost:8848/nacos/v1/ns/instance/list?serviceName=service-a"
 | `NACOS_PASSWORD` | Nacos 密码 | `nacos` |
 | `NACOS_NAMESPACE` | Nacos namespace ID；空值表示 public | 空 |
 | `HTTP_PORT` | HTTP 监听端口 | `8081` / `8082` / `8083` |
-| `GRPC_PORT` | gRPC 监听端口 | `9091` / `9092` / `9093` |
-
-服务仍监听 gRPC 端口，但 Nacos 仅注册 HTTP 端口，并通过 metadata 标记 `protocol=http`。
+服务只监听 HTTP 端口，Nacos 注册的也是 HTTP 端口，并通过 metadata 标记 `protocol=http`。
 
 ## 端口说明
 
-| 服务 | HTTP 端口 | gRPC 端口 |
-|------|-----------|-----------|
-| service-a | 8081 | 9091 |
-| service-b | 8082 | 9092 |
-| service-c | 8083 | 9093 |
-| Nacos | 8848 | 9848 |
+| 服务 | HTTP 端口 |
+|------|-----------|
+| service-a | 8081 |
+| service-b | 8082 |
+| service-c | 8083 |
+| Nacos | 8848 |
 
 ---
 
