@@ -40,14 +40,6 @@ public class ServiceAController {
 
         log.info("ServiceA HTTP: name={}, unit={}, idc={}", name, unit, idc);
 
-        String serviceUnit = System.getenv("ROUTING_UNIT");
-        if (unit != null && !unit.isEmpty() && serviceUnit != null && !serviceUnit.isEmpty()
-                && !serviceUnit.equals(unit)) {
-            Map<String, Object> error = new HashMap<>();
-            error.put("error", "Unit mismatch: request unit=[" + unit + "], service unit=[" + serviceUnit + "]");
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
-        }
-
         Context ctx = Context.current()
                 .withValue(RoutingContext.UNIT_CTX_KEY, unit)
                 .withValue(RoutingContext.IDC_CTX_KEY, idc);

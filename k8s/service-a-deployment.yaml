@@ -24,6 +24,12 @@ spec:
           value: "idc-1"
         - name: NACOS_ADDR
           value: "nacos:8848"
+        - name: NACOS_USERNAME
+          value: "nacos"
+        - name: NACOS_PASSWORD
+          value: "nacos"
+        - name: NACOS_NAMESPACE
+          value: ""
         - name: HTTP_PORT
           value: "8081"
         - name: GRPC_PORT

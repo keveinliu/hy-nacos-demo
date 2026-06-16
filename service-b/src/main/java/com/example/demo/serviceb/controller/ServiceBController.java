@@ -40,14 +40,6 @@ public class ServiceBController {
 
         log.info("ServiceB HTTP: name={}, unit={}, idc={}", name, unit, idc);
 
-        String serviceUnit = System.getenv("ROUTING_UNIT");
-        if (unit != null && !unit.isEmpty() && serviceUnit != null && !serviceUnit.isEmpty()
-                && !serviceUnit.equals(unit)) {
-            Map<String, String> error = new HashMap<>();
-            error.put("error", "Unit mismatch: request unit=[" + unit + "], service unit=[" + serviceUnit + "]");
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
-        }
-
         // Bridge HTTP context to gRPC Context for downstream call
         Context ctx = Context.current()
                 .withValue(RoutingContext.UNIT_CTX_KEY, unit)

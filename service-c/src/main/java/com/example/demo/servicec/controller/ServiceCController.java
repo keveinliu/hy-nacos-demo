@@ -3,7 +3,6 @@ package com.example.demo.servicec.controller;
 import com.example.demo.common.routing.RoutingContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -29,14 +28,6 @@ public class ServiceCController {
         String idc  = request.getHeader(RoutingContext.IDC_HEADER);
 
         log.info("ServiceC HTTP: name={}, unit={}, idc={}", name, unit, idc);
-
-        String serviceUnit = System.getenv("ROUTING_UNIT");
-        if (unit != null && !unit.isEmpty() && serviceUnit != null && !serviceUnit.isEmpty()
-                && !serviceUnit.equals(unit)) {
-            Map<String, String> error = new HashMap<>();
-            error.put("error", "Unit mismatch: request unit=[" + unit + "], service unit=[" + serviceUnit + "]");
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
-        }
 
         Map<String, String> result = new HashMap<>();
         result.put("message", "Hello from Service C, name=" + name);

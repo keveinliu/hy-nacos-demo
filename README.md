@@ -51,14 +51,17 @@ mvn clean package -DskipTests
 ```bash
 # 终端1 - Service C（叶子服务，先启动）
 ROUTING_UNIT=unit-1 ROUTING_IDC=idc-1 \
+  NACOS_USERNAME=nacos NACOS_PASSWORD=nacos NACOS_NAMESPACE= \
   java -jar service-c/target/service-c-1.0-SNAPSHOT.jar
 
 # 终端2 - Service B
 ROUTING_UNIT=unit-1 ROUTING_IDC=idc-1 \
+  NACOS_USERNAME=nacos NACOS_PASSWORD=nacos NACOS_NAMESPACE= \
   java -jar service-b/target/service-b-1.0-SNAPSHOT.jar
 
 # 终端3 - Service A（入口服务，最后启动）
 ROUTING_UNIT=unit-1 ROUTING_IDC=idc-1 \
+  NACOS_USERNAME=nacos NACOS_PASSWORD=nacos NACOS_NAMESPACE= \
   java -jar service-a/target/service-a-1.0-SNAPSHOT.jar
 ```
 
@@ -113,15 +116,21 @@ docker build -t nacos-service:0.1 .
 
 ```bash
 # 启动 Service C
-docker run -e ROUTING_UNIT=unit-1 -e NACOS_ADDR=<nacos-ip>:8848 \
+docker run -e NACOS_ADDR=<nacos-ip>:8848 -e NACOS_USERNAME=nacos \
+  -e NACOS_PASSWORD=nacos -e NACOS_NAMESPACE=<namespace-id> \
+  -e ROUTING_UNIT=unit-1 -e ROUTING_IDC=idc-1 \
   -p 8083:8083 -p 9093:9093 nacos-service:0.1 service-c.jar
 
 # 启动 Service B
-docker run -e ROUTING_UNIT=unit-1 -e NACOS_ADDR=<nacos-ip>:8848 \
+docker run -e NACOS_ADDR=<nacos-ip>:8848 -e NACOS_USERNAME=nacos \
+  -e NACOS_PASSWORD=nacos -e NACOS_NAMESPACE=<namespace-id> \
+  -e ROUTING_UNIT=unit-1 -e ROUTING_IDC=idc-1 \
   -p 8082:8082 -p 9092:9092 nacos-service:0.1 service-b.jar
 
 # 启动 Service A
-docker run -e ROUTING_UNIT=unit-1 -e NACOS_ADDR=<nacos-ip>:8848 \
+docker run -e NACOS_ADDR=<nacos-ip>:8848 -e NACOS_USERNAME=nacos \
+  -e NACOS_PASSWORD=nacos -e NACOS_NAMESPACE=<namespace-id> \
+  -e ROUTING_UNIT=unit-1 -e ROUTING_IDC=idc-1 \
   -p 8081:8081 -p 9091:9091 nacos-service:0.1 service-a.jar
 ```
 
@@ -158,19 +167,19 @@ curl -H "x-routing-unit: unit-1" \
      "http://localhost:8081/api/greeting?name=test"
 ```
 
-### 单元拒绝（unit-2 请求被 unit-1 服务拒绝）
+### 路由 header 不校验
 
 ```bash
 curl -H "x-routing-unit: unit-2" \
      "http://localhost:8081/api/greeting?name=test"
-# 预期返回 403，包含 "Unit mismatch" 错误信息
+# x-routing-unit 和 x-routing-idc 仅透传，不做匹配校验
 ```
 
 ### 无 header（允许通过）
 
 ```bash
 curl "http://localhost:8081/api/greeting?name=test"
-# 预期返回 200，无 unit 校验
+# 预期返回 200
 ```
 
 ### 查看 Nacos 注册信息（验证 unit/idc metadata）
@@ -185,11 +194,16 @@ curl "http://localhost:8848/nacos/v1/ns/instance/list?serviceName=service-a"
 
 | 变量名 | 说明 | 默认值 |
 |--------|------|--------|
-| `ROUTING_UNIT` | 单元标签，用于流量拒绝匹配 | 空（不校验） |
-| `ROUTING_IDC` | 机房标签，仅透传不校验 | 空 |
+| `ROUTING_UNIT` | 注册到 Nacos 的单元 metadata | 空 |
+| `ROUTING_IDC` | 注册到 Nacos 的机房 metadata | 空 |
 | `NACOS_ADDR` | Nacos 服务地址 | `127.0.0.1:8848` |
+| `NACOS_USERNAME` | Nacos 用户名 | `nacos` |
+| `NACOS_PASSWORD` | Nacos 密码 | `nacos` |
+| `NACOS_NAMESPACE` | Nacos namespace ID；空值表示 public | 空 |
 | `HTTP_PORT` | HTTP 监听端口 | `8081` / `8082` / `8083` |
 | `GRPC_PORT` | gRPC 监听端口 | `9091` / `9092` / `9093` |
+
+服务仍监听 gRPC 端口，但 Nacos 仅注册 HTTP 端口，并通过 metadata 标记 `protocol=http`。
 
 ## 端口说明
 

@@ -15,10 +15,10 @@ import org.springframework.core.annotation.Order;
 /**
  * Server-side gRPC interceptor that extracts routing labels from incoming
  * Metadata and stores them in the gRPC Context for downstream use.
- * Runs at @Order(20), after UnitRoutingServerInterceptor (@Order(10)).
+ * The routing headers are propagated without validating their values.
  */
 @GrpcGlobalServerInterceptor
-@Order(20)
+@Order(10)
 public class HeaderPropagationServerInterceptor implements ServerInterceptor {
 
     private static final Logger log = LoggerFactory.getLogger(HeaderPropagationServerInterceptor.class);
