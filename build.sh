@@ -15,7 +15,7 @@ docker run --rm \
   mvn clean package -DskipTests -q
 
 echo "==> Step 2: Build unified Docker image"
-docker build -t nacos-service:1.1 .
+docker build -t nacos-service:1.2 .
 
 echo "==> Done."
 docker images nacos-service
